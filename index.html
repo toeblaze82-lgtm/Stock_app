@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock စာရင်းသွင်းစနစ်</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1d6fd8;
+    --primary-dark: #1555a8;
+    --success: #1e8e5a;
+    --danger: #d9383a;
+    --bg: #f3f6fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #dbe2ec;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 36px; }
+
+  /* Login Screen */
+  #loginScreen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #1d6fd8, #0f3d7a);
+  }
+  .login-box {
+    background: var(--card);
+    width: 100%;
+    max-width: 380px;
+    padding: 28px 22px;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+  }
+  .login-box h2 { margin: 0 0 6px; text-align: center; font-size: 22px; }
+  .login-box p { margin: 0 0 20px; text-align: center; color: var(--muted); font-size: 14px; }
+
+  /* Main App */
+  #appScreen { display: none; max-width: 760px; margin: 0 auto; }
+  .top-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .top-header h1 { margin: 0; font-size: 18px; }
+  .header-btns { display: flex; gap: 8px; }
+  .small-btn {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* 5 Tabs */
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    padding: 9px 8px;
+    background: #e9eff7;
+    position: sticky;
+    top: 52px;
+    z-index: 15;
+  }
+  .tab-btn {
+    padding: 9px 2px;
+    border: none;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 11.5px;
+    line-height: 1.3;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .tab-content { display: none; padding: 12px; }
+  .tab-content.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .card h3 { margin: 0 0 12px; font-size: 17px; color: var(--primary-dark); }
+
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    background: #fff;
+    font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .summary-box {
+    background: #eef5ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+
+  .debt-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .debt-stat {
+    padding: 11px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+  .debt-stat-remain {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+  .debt-stat-paid {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-primary { background: var(--primary); }
+  .btn-success { background: var(--success); }
+  .btn-danger { background: var(--danger); }
+  .btn-secondary { background: #64748b; }
+  .btn-teal { background: #0f766e; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 9px 7px; text-align: left; white-space: nowrap; }
+  th { background: #f8fafc; font-weight: 700; }
+
+  .badge-in { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .badge-out { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+
+  .ad-item {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .ad-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--primary-dark); }
+  .ad-body { white-space: pre-wrap; font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
+  .ad-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini-btn {
+    padding: 6px 11px;
+    border: none;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Modal for Account Settings */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #fff;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .del-btn {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .pay-btn {
+    background: #dcfce7;
+    color: #166534;
+    border: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h2>🔐 Stock System Login</h2>
+    <p>အကောင့်ဝင်ရန် User Name နှင့် Password ရိုက်ထည့်ပါ</p>
+    <form onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>User Name</label>
+        <input type="text" id="loginUser" placeholder="User Name ထည့်ပါ" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="Password ထည့်ပါ" required>
+      </div>
+      <button type="submit" class="btn btn-primary">ဝင်မည် (Login)</button>
+    </form>
+  </div>
+</div>
+
+<!-- 2. MAIN APP -->
+<div id="appScreen">
+  <div class="top-header">
+    <h1>📦 Stock စီမံခန့်ခွဲမှု</h1>
+    <div class="header-btns">
+      <button class="small-btn" onclick="openAccountModal()">👤 Account ပြင်ရန်</button>
+      <button class="small-btn" onclick="logout()">ထွက်ရန်</button>
+    </div>
+  </div>
+
+  <!-- 5 MAIN TABS -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="btn-purchase" onclick="switchTab('purchase')">📥 အဝယ်<br>စာရင်း</button>
+    <button class="tab-btn" id="btn-sale" onclick="switchTab('sale')">📤 အရောင်း<br>ရှင်း</button>
+    <button class="tab-btn" id="btn-debt" onclick="switchTab('debt')">💳 အကြွေး<br>& ပြန်ဆပ်</button>
+    <button class="tab-btn" id="btn-stock" onclick="switchTab('stock')">📊 Stock<br>လက်ကျန်</button>
+    <button class="tab-btn" id="btn-tools" onclick="switchTab('tools')">📢 ကြော်ငြာ<br>& Excel</button>
+  </div>
+
+  <!-- TAB 1: PURCHASE -->
+  <div class="tab-content active" id="tab-purchase">
+    <div class="card">
+      <h3>📥 အဝယ်စာရင်းသွင်းရန်</h3>
+      <form onsubmit="addPurchase(event)">
+        <div class="form-group">
+          <label>ရက်စွဲ (Date)</label>
+          <input type="date" id="pDate" required>
+        </div>
+        <div class="form-group">
+          <label>ပစ္စည်းအမည် (Item Name)</label>
+          <input type="text" id="pName" list="itemSuggestions" placeholder="ဥပမာ - ဖယောင်းတိုင်" required>
+        </div>
+        <div class="form-group">
+          <label>အမျိုးအစား / အသေးစိတ် (Category)</label>
+          <input type="text" id="pCat" placeholder="ဥပမာ - အသေး / အကြီး">
+        </div>
+        <div class="form-group">
+          <label>အရေအတွက် (Qty)</label>
+          <input type="number" id="pQty" min="1" value="1" oninput="updatePurchaseTotal()" required>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>ဝယ်ဈေး (တစ်ခု - ကျပ်)</label>
+            <input type="number" id="pPrice" min="0" value="0" oninput="updatePurchaseTotal()" required>
+          </div>
+          <div class="form-group">
+            <label>ရောင်းဈေးသတ်မှတ် (တစ်ခု - ကျပ်)</label>
+            <input type="number" id="pSellPrice" min="0" value="0" oninput="updatePurchaseTotal()" required>
+          </div>
+        </div>
+        <div class="summary-box" id="pTotalBox">
+          အဝယ်စုစုပေါင်း: 0 ကျပ်<br>
+          သတ်မှတ်ရောင်းဈေး (တစ်ခု): 0 ကျပ်
+        </div>
+        <button type="submit" class="btn btn-success">+ အဝယ်စာရင်း သိမ်းမည်</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>📋 အဝယ်မှတ်တမ်းစာရင်း</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ရက်စွဲ</th>
+              <th>ပစ္စည်း</th>
+              <th>အမျိုးအစား</th>
+              <th>Qty</th>
+              <th>ဝယ်ဈေး</th>
+              <th>ရောင်းဈေး</th>
+              <th>အဝယ်စုစုပေါင်း</th>
+              <th>ဖျက်</th>
+            </tr>
+          </thead>
+          <tbody id="purchaseTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SALE -->
+  <div class="tab-content" id="tab-sale">
+    <div class="card">
+      <h3>📤 အရောင်းရှင်းရန် (တစ်ခုချင်း / တွဲရောင်း)</h3>
+      <div class="form-group">
+        <label>ရက်စွဲ (Date)</label>
+        <input type="date" id="sDate" required>
+      </div>
+      <div class="form-group">
+        <label>ပစ္စည်းအမည် (Item Name)</label>
+        <input type="text" id="sName" list="itemSuggestions" placeholder="ပစ္စည်းအမည် ရွေး/ရိုက်ပါ" oninput="autoFillSalePrice()">
+      </div>
+      <div class="form-group">
+        <label>အမျိုးအစား / အသေးစိတ် (Category)</label>
+        <input type="text" id="sCat" placeholder="ဥပမာ - အသေး / အကြီး" oninput="autoFillSalePrice()">
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>အရေအတွက် (Qty)</label>
+          <input type="number" id="sQty" min="1" value="1" oninput="updateSaleLineTotal()">
+        </div>
+        <div class="form-group">
+          <label>ရောင်းဈေးနှုန်း (တစ်ခု - ကျပ်)</label>
+          <input type="number" id="sPrice" min="0" value="0" oninput="updateSaleLineTotal()">
+        </div>
+      </div>
+
+      <div class="summary-box" id="sLineTotalBox">ဤပစ္စည်း စုစုပေါင်း: 0 ကျပ်</div>
+
+      <div class="row-2" style="margin-bottom: 12px;">
+        <button type="button" class="btn btn-primary" onclick="addToCart()">+ တွဲရောင်းစာရင်းထဲ ထည့်</button>
+        <button type="button" class="btn btn-success" onclick="checkoutCart()">✓ အတည်ပြုသိမ်းမည်</button>
+      </div>
+
+      <div class="card" style="background:#f8fafc; margin-bottom:0;">
+        <h3 style="font-size:15px;">🛒 တွဲရောင်းမည့် ပစ္စည်းစာရင်း</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ပစ္စည်း</th>
+                <th>Qty</th>
+                <th>ဈေး</th>
+                <th>သင့်ငွေ</th>
+                <th>ဖြုတ်</th>
+              </tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+        </div>
+        <div class="summary-box" id="cartGrandTotal" style="margin-top:10px; margin-bottom:10px;">
+          တစ်ကြိမ်ရောင်း စုစုပေါင်းငွေ (0 မျိုး): 0 ကျပ်
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="clearCart()">တွဲရောင်းစာရင်း ရှင်းမည်</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🧾 အရောင်းမှတ်တမ်းစာရင်း</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ရက်စွဲ</th>
+              <th>ပစ္စည်း</th>
+              <th>Qty</th>
+              <th>ရောင်းဈေး</th>
+              <th>စုစုပေါင်း</th>
+              <th>ဖျက်</th>
+            </tr>
+          </thead>
+          <tbody id="saleTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: DEBT & REPAYMENT -->
+  <div class="tab-content" id="tab-debt">
+    <div class="debt-summary-grid">
+      <div class="debt-stat debt-stat-remain" id="debtTotalRemainBox">
+        ကျန်ရှိအကြွေးစုစုပေါင်း<br>0 ကျပ်
+      </div>
+      <div class="debt-stat debt-stat-paid" id="debtTotalPaidBox">
+        ပြန်ရပြီး စုစုပေါင်း<br>0 ကျပ်
+      </div>
+    </div>
+
+    <!-- Add New Debt -->
+    <div class="card">
+      <h3>💳 အကြွေးစာရင်း အသစ်သွင်းရန်</h3>
+      <form onsubmit="addDebt(event)">
+        <div class="row-2">
+          <div class="form-group">
+            <label>ရက်စွဲ (Date)</label>
+            <input type="date" id="dDate" required>
+          </div>
+          <div class="form-group">
+            <label>ဝယ်သူ / အကြွေးယူသူအမည်</label>
+            <input type="text" id="dCustomer" placeholder="ဥပမာ - ဦးမောင်မောင်" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>ပစ္စည်းအမည် / မှတ်ချက်</label>
+          <input type="text" id="dNote" placeholder="ဥပမာ - ဖယောင်းတိုင် ၅ ထုပ်">
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>အကြွေးပမာဏ (ကျပ်)</label>
+            <input type="number" id="dAmount" min="1" placeholder="10000" required>
+          </div>
+          <div class="form-group">
+            <label>စရန် / ချက်ချင်းပေးငွေ (ရှိလျှင်)</label>
+            <input type="number" id="dInitialPaid" min="0" value="0">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-danger">+ အကြွေးစာရင်း သိမ်းမည်</button>
+      </form>
+    </div>
+
+    <!-- Repay Debt -->
+    <div class="card">
+      <h3>💵 အကြွေးပြန်ဆပ် စာရင်းသွင်းရန်</h3>
+      <form onsubmit="repayDebt(event)">
+        <div class="form-group">
+          <label>အကြွေးဆပ်မည့်သူ ရွေးချယ်ရန်</label>
+          <select id="repayDebtSelect" onchange="updateRepayHint()" required>
+            <option value="">-- အကြွေးကျန်စာရင်း ရွေးပါ --</option>
+          </select>
+        </div>
+        <div class="summary-box" id="repayRemainHint" style="margin-bottom:10px;">
+          ရွေးချယ်ထားသော လက်ကျန်ကြွေး: 0 ကျပ်
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>ပြန်ဆပ်သည့် ရက်စွဲ</label>
+            <input type="date" id="repayDate" required>
+          </div>
+          <div class="form-group">
+            <label>ပြန်ဆပ်ငွေ ပမာဏ (ကျပ်)</label>
+            <input type="number" id="repayAmount" min="1" placeholder="5000" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success">✓ အကြွေးပြန်ဆပ်ငွေ သိမ်းမည်</button>
+      </form>
+    </div>
+
+    <!-- Debt Records Table -->
+    <div class="card">
+      <h3>📒 အကြွေးနှင့် ပြန်ဆပ် မှတ်တမ်းဇယား</h3>
+      <div class="form-group">
+        <input type="text" id="debtSearch" placeholder="🔍 အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်..." oninput="renderDebts()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ရက်စွဲ</th>
+              <th>အမည်</th>
+              <th>မှတ်ချက်</th>
+              <th>မူလကြွေး</th>
+              <th>ဆပ်ပြီး</th>
+              <th>လက်ကျန်ကြွေး</th>
+              <th>အခြေအနေ</th>
+              <th>လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="debtTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: STOCK BALANCE -->
+  <div class="tab-content" id="tab-stock">
+    <div class="card">
+      <h3>📊 လက်ရှိ Stock လက်ကျန်စာရင်း</h3>
+      <div class="form-group">
+        <input type="text" id="stockSearch" placeholder="🔍 ပစ္စည်းအမည် သို့မဟုတ် အမျိုးအစား ရှာရန်..." oninput="renderStock()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ပစ္စည်းအမည်</th>
+              <th>အမျိုးအစား</th>
+              <th>ဝယ်ပြီး</th>
+              <th>ရောင်းပြီး</th>
+              <th>လက်ကျန်</th>
+              <th>သတ်မှတ်ရောင်းဈေး</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: ADS & EXCEL -->
+  <div class="tab-content" id="tab-tools">
+    <!-- Excel Import / Export -->
+    <div class="card">
+      <h3>📊 Excel ထုတ် / ထည့် စနစ်</h3>
+      <div class="row-2" style="margin-bottom:10px;">
+        <button type="button" class="btn btn-success" onclick="exportExcel()">📤 Excel ထုတ်မည်</button>
+        <button type="button" class="btn btn-teal" onclick="document.getElementById('excelFileInput').click()">📥 Excel ထည့်မည်</button>
+      </div>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcel(event)">
+      <p style="margin:0; font-size:12.5px; color:var(--muted);">
+        * Excel ထုတ်လိုက်လျှင် <b>Purchases</b>, <b>Sales</b>, <b>Debts</b>, <b>Stock_Balance</b> Sheet များဖြင့် ထွက်လာပါမည်။ ပြင်ထားသော Excel ဖိုင်ကိုလည်း ပြန်ထည့်သွင်းနိုင်ပါသည်။
+      </p>
+    </div>
+
+    <!-- Custom Ads Writer -->
+    <div class="card">
+      <h3>📢 ကိုယ်တိုင်ရေး ကြော်ငြာစာ ရေးရန်</h3>
+      <form onsubmit="saveAd(event)">
+        <div class="form-group">
+          <label>ကြော်ငြာ ခေါင်းစဉ် / ပစ္စည်းအမည်</label>
+          <input type="text" id="adTitle" placeholder="ဥပမာ - အထူး Promotion / ပစ္စည်းသစ်ရောက်" required>
+        </div>
+        <div class="form-group">
+          <label>ကြော်ငြာစာ အပြည့်အစုံ</label>
+          <textarea id="adContent" placeholder="ကိုယ်တိုင်ရေး ကြော်ငြာစာကို ဒီမှာ ရိုက်ထည့်ပါ..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">💾 ကြော်ငြာစာ သိမ်းမည်</button>
+      </form>
+    </div>
+
+    <!-- Saved Ads List -->
+    <div class="card">
+      <h3>📝 သိမ်းဆည်းထားသော ကြော်ငြာစာများ</h3>
+      <div id="adsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DATALIST FOR ITEM SUGGESTIONS -->
+<datalist id="itemSuggestions"></datalist>
+
+<!-- ACCOUNT EDIT MODAL -->
+<div class="modal-bg" id="accountModal">
+  <div class="modal-card">
+    <h3 style="margin-top:0;">👤 User Name & Password ပြင်ရန်</h3>
+    <form onsubmit="saveAccountSettings(event)">
+      <div class="form-group">
+        <label>User Name အသစ်</label>
+        <input type="text" id="newUsername" required>
+      </div>
+      <div class="form-group">
+        <label>Password အသစ်</label>
+        <input type="password" id="newPassword" required>
+      </div>
+      <div class="row-2">
+        <button type="submit" class="btn btn-primary">သိမ်းမည်</button>
+        <button type="button" class="btn btn-secondary" onclick="closeAccountModal()">ပိတ်မည်</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const KEYS = {
+    AUTH: 'stock_auth_v1',
+    SESSION: 'stock_session_v1',
+    PURCHASES: 'stock_purchases_v1',
+    SALES: 'stock_sales_v1',
+    DEBTS: 'stock_debts_v1',
+    ADS: 'stock_ads_v1'
+  };
+
+  function getAuth() {
+    const saved = localStorage.getItem(KEYS.AUTH);
+    if (saved) return JSON.parse(saved);
+    const defaultAuth = { username: 'admin', password: '1234' };
+    localStorage.setItem(KEYS.AUTH, JSON.stringify(defaultAuth));
+    return defaultAuth;
+  }
+
+  let purchases = JSON.parse(localStorage.getItem(KEYS.PURCHASES) || '[]');
+  let sales = JSON.parse(localStorage.getItem(KEYS.SALES) || '[]');
+  let debts = JSON.parse(localStorage.getItem(KEYS.DEBTS) || '[]');
+  let ads = JSON.parse(localStorage.getItem(KEYS.ADS) || '[]');
+  let cart = [];
+
+  function saveData() {
+    localStorage.setItem(KEYS.PURCHASES, JSON.stringify(purchases));
+    localStorage.setItem(KEYS.SALES, JSON.stringify(sales));
+    localStorage.setItem(KEYS.DEBTS, JSON.stringify(debts));
+  }
+
+  function saveAdsData() {
+    localStorage.setItem(KEYS.ADS, JSON.stringify(ads));
+  }
+
+  function formatMoney(num) {
+    return Number(num || 0).toLocaleString('en-US') + ' ကျပ်';
+  }
+
+  function todayStr() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  // LOGIN / ACCOUNT
+  function handleLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const auth = getAuth();
+    if (u === auth.username && p === auth.password) {
+      sessionStorage.setItem(KEYS.SESSION, 'logged_in');
+      showApp();
+    } else {
+      alert('User Name သို့မဟုတ် Password မှားယွင်းနေပါသည်။');
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem(KEYS.SESSION);
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginPass').value = '';
+  }
+
+  function openAccountModal() {
+    const auth = getAuth();
+    document.getElementById('newUsername').value = auth.username;
+    document.getElementById('newPassword').value = auth.password;
+    document.getElementById('accountModal').style.display = 'flex';
+  }
+
+  function closeAccountModal() {
+    document.getElementById('accountModal').style.display = 'none';
+  }
+
+  function saveAccountSettings(e) {
+    e.preventDefault();
+    const newU = document.getElementById('newUsername').value.trim();
+    const newP = document.getElementById('newPassword').value;
+    if (!newU || !newP) return;
+    localStorage.setItem(KEYS.AUTH, JSON.stringify({ username: newU, password: newP }));
+    alert('User Name နှင့် Password ပြောင်းလဲပြီးပါပြီ။');
+    closeAccountModal();
+  }
+
+  function showApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('pDate').value = todayStr();
+    document.getElementById('sDate').value = todayStr();
+    document.getElementById('dDate').value = todayStr();
+    document.getElementById('repayDate').value = todayStr();
+    renderAll();
+  }
+
+  // TABS
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('btn-' + tabName).classList.add('active');
+    document.getElementById('tab-' + tabName).classList.add('active');
+    renderAll();
+  }
+
+  // PURCHASE LOGIC (WITH SELL PRICE SETTING)
+  function updatePurchaseTotal() {
+    const qty = Number(document.getElementById('pQty').value || 0);
+    const buyPrice = Number(document.getElementById('pPrice').value || 0);
+    const sellPrice = Number(document.getElementById('pSellPrice').value || 0);
+    document.getElementById('pTotalBox').innerHTML =
+      `အဝယ်စုစုပေါင်း: ${formatMoney(qty * buyPrice)}<br>` +
+      `သတ်မှတ်ရောင်းဈေး (တစ်ခု): ${formatMoney(sellPrice)} (စုစုပေါင်း ${formatMoney(qty * sellPrice)})`;
+  }
+
+  function addPurchase(e) {
+    e.preventDefault();
+    const buyPrice = Number(document.getElementById('pPrice').value || 0);
+    const sellPriceInput = Number(document.getElementById('pSellPrice').value || 0);
+    const item = {
+      id: Date.now(),
+      date: document.getElementById('pDate').value,
+      name: document.getElementById('pName').value.trim(),
+      category: document.getElementById('pCat').value.trim(),
+      qty: Number(document.getElementById('pQty').value),
+      price: buyPrice,
+      sellPrice: sellPriceInput > 0 ? sellPriceInput : buyPrice
+    };
+    purchases.unshift(item);
+    saveData();
+    document.getElementById('pName').value = '';
+    document.getElementById('pCat').value = '';
+    document.getElementById('pQty').value = 1;
+    document.getElementById('pPrice').value = 0;
+    document.getElementById('pSellPrice').value = 0;
+    updatePurchaseTotal();
+    renderAll();
+  }
+
+  function deletePurchase(id) {
+    if (!confirm('ဤအဝယ်စာရင်းကို ဖျက်မှာ သေချာပါသလား?')) return;
+    purchases = purchases.filter(x => x.id !== id);
+    saveData();
+    renderAll();
+  }
+
+  // SALE & CART LOGIC
+  function updateSaleLineTotal() {
+    const qty = Number(document.getElementById('sQty').value || 0);
+    const price = Number(document.getElementById('sPrice').value || 0);
+    document.getElementById('sLineTotalBox').textContent = 'ဤပစ္စည်း စုစုပေါင်း: ' + formatMoney(qty * price);
+  }
+
+  function autoFillSalePrice() {
+    const name = document.getElementById('sName').value.trim().toLowerCase();
+    const cat = document.getElementById('sCat').value.trim().toLowerCase();
+    if (!name) return;
+
+    // ၁။ အဝယ်စာရင်းထဲမှာ ပစ္စည်းအမည် + အမျိုးအစား ကိုက်ညီတဲ့ သတ်မှတ်ရောင်းဈေးကို ဦးစားပေး ရှာခြင်း
+    let matchedPurchase = null;
+    if (cat) {
+      matchedPurchase = purchases.find(p =>
+        p.name.toLowerCase() === name &&
+        (p.category || '').toLowerCase() === cat &&
+        Number(p.sellPrice || 0) > 0
+      );
+    }
+    if (!matchedPurchase) {
+      matchedPurchase = purchases.find(p =>
+        p.name.toLowerCase() === name &&
+        Number(p.sellPrice || 0) > 0
+      );
+    }
+
+    if (matchedPurchase) {
+      document.getElementById('sPrice').value = matchedPurchase.sellPrice;
+      if (!document.getElementById('sCat').value && matchedPurchase.category) {
+        document.getElementById('sCat').value = matchedPurchase.category;
+      }
+      updateSaleLineTotal();
+      return;
+    }
+
+    // ၂။ မရှိသေးရင် နောက်ဆုံးရောင်းထားတဲ့ ဈေးနှုန်းကို ရှာခြင်း
+    const lastSale = sales.find(s =>
+      s.name.toLowerCase() === name &&
+      (!cat || (s.category || '').toLowerCase() === cat)
+    );
+    if (lastSale) {
+      document.getElementById('sPrice').value = lastSale.price;
+      if (!document.getElementById('sCat').value && lastSale.category) {
+        document.getElementById('sCat').value = lastSale.category;
+      }
+      updateSaleLineTotal();
+    }
+  }
+
+  function addToCart() {
+    const name = document.getElementById('sName').value.trim();
+    const category = document.getElementById('sCat').value.trim();
+    const qty = Number(document.getElementById('sQty').value);
+    const price = Number(document.getElementById('sPrice').value);
+
+    if (!name || qty <= 0) {
+      alert('ပစ္စည်းအမည်နှင့် အရေအတွက် မှန်ကန်စွာ ထည့်ပါ။');
+      return;
+    }
+
+    cart.push({ name, category, qty, price });
+    document.getElementById('sName').value = '';
+    document.getElementById('sCat').value = '';
+    document.getElementById('sQty').value = 1;
+    document.getElementById('sPrice').value = 0;
+    updateSaleLineTotal();
+    renderCart();
+  }
+
+  function removeCartItem(index) {
+    cart.splice(index, 1);
+    renderCart();
+  }
+
+  function clearCart() {
+    cart = [];
+    renderCart();
+  }
+
+  function renderCart() {
+    const body = document.getElementById('cartBody');
+    body.innerHTML = '';
+    let totalAmount = 0;
+
+    cart.forEach((c, idx) => {
+      const sub = c.qty * c.price;
+      totalAmount += sub;
+      body.innerHTML += `
+        <tr>
+          <td>${escapeHtml(c.name)}${c.category ? ' (' + escapeHtml(c.category) + ')' : ''}</td>
+          <td>${c.qty}</td>
+          <td>${Number(c.price).toLocaleString()}</td>
+          <td>${Number(sub).toLocaleString()}</td>
+          <td><button class="del-btn" onclick="removeCartItem(${idx})">✕</button></td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('cartGrandTotal').textContent =
+      `တစ်ကြိမ်ရောင်း စုစုပေါင်းငွေ (${cart.length} မျိုး): ${formatMoney(totalAmount)}`;
+  }
+
+  function checkoutCart() {
+    const date = document.getElementById('sDate').value || todayStr();
+
+    const pendingName = document.getElementById('sName').value.trim();
+    const pendingQty = Number(document.getElementById('sQty').value || 0);
+    const pendingPrice = Number(document.getElementById('sPrice').value || 0);
+    const pendingCat = document.getElementById('sCat').value.trim();
+
+    if (pendingName && pendingQty > 0) {
+      cart.push({ name: pendingName, category: pendingCat, qty: pendingQty, price: pendingPrice });
+      document.getElementById('sName').value = '';
+      document.getElementById('sCat').value = '';
+      document.getElementById('sQty').value = 1;
+      document.getElementById('sPrice').value = 0;
+      updateSaleLineTotal();
+    }
+
+    if (cart.length === 0) {
+      alert('ရောင်းချမည့် ပစ္စည်းစာရင်း ထည့်သွင်းပါ။');
+      return;
+    }
+
+    cart.forEach((c, i) => {
+      sales.unshift({
+        id: Date.now() + i,
+        date,
+        name: c.name,
+        category: c.category,
+        qty: c.qty,
+        price: c.price
+      });
+    });
+
+    saveData();
+    cart = [];
+    renderCart();
+    renderAll();
+    alert('အရောင်းစာရင်း သိမ်းဆည်းပြီးပါပြီ။');
+  }
+
+  function deleteSale(id) {
+    if (!confirm('ဤအရောင်းစာရင်းကို ဖျက်မှာ သေချာပါသလား?')) return;
+    sales = sales.filter(x => x.id !== id);
+    saveData();
+    renderAll();
+  }
+
+  // DEBT & REPAYMENT LOGIC
+  function addDebt(e) {
+    e.preventDefault();
+    const date = document.getElementById('dDate').value || todayStr();
+    const customer = document.getElementById('dCustomer').value.trim();
+    const note = document.getElementById('dNote').value.trim();
+    const amount = Number(document.getElementById('dAmount').value || 0);
+    const initialPaid = Math.min(amount, Math.max(0, Number(document.getElementById('dInitialPaid').value || 0)));
+
+    if (!customer || amount <= 0) {
+      alert('အမည်နှင့် အကြွေးပမာဏ မှန်ကန်စွာ ထည့်ပါ။');
+      return;
+    }
+
+    const history = [];
+    if (initialPaid > 0) {
+      history.push({ date, amount: initialPaid, label: 'စရန်ပေးငွေ' });
+    }
+
+    debts.unshift({
+      id: Date.now(),
+      date,
+      customer,
+      note: note || '-',
+      totalDebt: amount,
+      paidAmount: initialPaid,
+      lastRepayDate: initialPaid > 0 ? date : '',
+      history
+    });
+
+    saveData();
+    document.getElementById('dCustomer').value = '';
+    document.getElementById('dNote').value = '';
+    document.getElementById('dAmount').value = '';
+    document.getElementById('dInitialPaid').value = 0;
+    renderDebts();
+    alert('အကြွေးစာရင်း သိမ်းဆည်းပြီးပါပြီ။');
+  }
+
+  function updateRepayHint() {
+    const id = Number(document.getElementById('repayDebtSelect').value);
+    const debt = debts.find(d => d.id === id);
+    const hintEl = document.getElementById('repayRemainHint');
+    if (!debt) {
+      hintEl.textContent = 'ရွေးချယ်ထားသော လက်ကျန်ကြွေး: 0 ကျပ်';
+      return;
+    }
+    const remain = Math.max(0, Number(debt.totalDebt) - Number(debt.paidAmount));
+    hintEl.textContent = `ရွေးချယ်ထားသော လက်ကျန်ကြွေး (${debt.customer}): ${formatMoney(remain)}`;
+  }
+
+  function selectDebtForRepay(id) {
+    const selectEl = document.getElementById('repayDebtSelect');
+    selectEl.value = String(id);
+    updateRepayHint();
+    document.getElementById('repayAmount').focus();
+  }
+
+  function repayDebt(e) {
+    e.preventDefault();
+    const id = Number(document.getElementById('repayDebtSelect').value);
+    const repayDate = document.getElementById('repayDate').value || todayStr();
+    const payVal = Number(document.getElementById('repayAmount').value || 0);
+
+    const debt = debts.find(d => d.id === id);
+    if (!debt) {
+      alert('အကြွေးဆပ်မည့်သူ ရွေးချယ်ပါ။');
+      return;
+    }
+
+    const remain = Math.max(0, Number(debt.totalDebt) - Number(debt.paidAmount));
+    if (payVal <= 0) {
+      alert('မှန်ကန်သော ပြန်ဆပ်ငွေ ထည့်ပါ။');
+      return;
+    }
+    if (payVal > remain) {
+      alert(`လက်ကျန်ကြွေး (${formatMoney(remain)}) ထက် ပိုထည့်၍ မရပါ။`);
+      return;
+    }
+
+    debt.paidAmount = Number(debt.paidAmount) + payVal;
+    debt.lastRepayDate = repayDate;
+    if (!Array.isArray(debt.history)) debt.history = [];
+    debt.history.push({ date: repayDate, amount: payVal, label: 'ပြန်ဆပ်ငွေ' });
+
+    saveData();
+    document.getElementById('repayAmount').value = '';
+    renderDebts();
+    alert('အကြွေးပြန်ဆပ်ငွေ မှတ်တမ်းတင်ပြီးပါပြီ။');
+  }
+
+  function deleteDebt(id) {
+    if (!confirm('ဤအကြွေးစာရင်းကို ဖျက်မှာ သေချာပါသလား?')) return;
+    debts = debts.filter(d => d.id !== id);
+    saveData();
+    renderDebts();
+  }
+
+  function renderDebts() {
+    let totalRemain = 0;
+    let totalPaid = 0;
+
+    const selectEl = document.getElementById('repayDebtSelect');
+    const prevSelected = selectEl.value;
+    selectEl.innerHTML = '<option value="">-- အကြွေးကျန်စာရင်း ရွေးပါ --</option>';
+
+    debts.forEach(d => {
+      const remain = Math.max(0, Number(d.totalDebt) - Number(d.paidAmount));
+      totalRemain += remain;
+      totalPaid += Number(d.paidAmount || 0);
+
+      if (remain > 0) {
+        selectEl.innerHTML += `<option value="${d.id}">${escapeHtml(d.customer)} (${escapeHtml(d.note)}) - ကျန်: ${Number(remain).toLocaleString()} ကျပ်</option>`;
+      }
+    });
+
+    if (prevSelected) selectEl.value = prevSelected;
+    updateRepayHint();
+
+    document.getElementById('debtTotalRemainBox').innerHTML =
+      `ကျန်ရှိအကြွေးစုစုပေါင်း<br>${formatMoney(totalRemain)}`;
+    document.getElementById('debtTotalPaidBox').innerHTML =
+      `ပြန်ရပြီး စုစုပေါင်း<br>${formatMoney(totalPaid)}`;
+
+    const keyword = (document.getElementById('debtSearch').value || '').trim().toLowerCase();
+    const filtered = debts.filter(d =>
+      d.customer.toLowerCase().includes(keyword) ||
+      (d.note || '').toLowerCase().includes(keyword) ||
+      (d.date || '').includes(keyword)
+    );
+
+    const tbody = document.getElementById('debtTableBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px;">အကြွေးစာရင်း မရှိသေးပါ။</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(d => {
+      const remain = Math.max(0, Number(d.totalDebt) - Number(d.paidAmount));
+      const statusBadge = remain === 0
+        ? '<span class="badge-in">ရှင်းပြီး</span>'
+        : '<span class="badge-out">ကျန်ရှိ</span>';
+      const payAction = remain > 0
+        ? `<button class="pay-btn" onclick="selectDebtForRepay(${d.id})">ဆပ်မည်</button>`
+        : '';
+
+      return `
+        <tr>
+          <td>${escapeHtml(d.date)}</td>
+          <td><strong>${escapeHtml(d.customer)}</strong></td>
+          <td>${escapeHtml(d.note || '-')}</td>
+          <td>${Number(d.totalDebt).toLocaleString()}</td>
+          <td>${Number(d.paidAmount).toLocaleString()}</td>
+          <td><strong>${Number(remain).toLocaleString()}</strong></td>
+          <td>${statusBadge}</td>
+          <td>
+            ${payAction}
+            <button class="del-btn" onclick="deleteDebt(${d.id})">ဖျက်</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // STOCK CALCULATION & RENDER
+  function getStockSummary() {
+    const map = {};
+    purchases.forEach(p => {
+      const key = p.name.toLowerCase() + '||' + (p.category || '').toLowerCase();
+      if (!map[key]) {
+        map[key] = { name: p.name, category: p.category || '-', bought: 0, sold: 0, sellPrice: 0 };
+      }
+      map[key].bought += Number(p.qty || 0);
+      if (Number(p.sellPrice || 0) > 0) {
+        map[key].sellPrice = Number(p.sellPrice);
+      }
+    });
+
+    sales.forEach(s => {
+      const key = s.name.toLowerCase() + '||' + (s.category || '').toLowerCase();
+      if (!map[key]) {
+        map[key] = { name: s.name, category: s.category || '-', bought: 0, sold: 0, sellPrice: 0 };
+      }
+      map[key].sold += Number(s.qty || 0);
+      if (!map[key].sellPrice && Number(s.price || 0) > 0) {
+        map[key].sellPrice = Number(s.price);
+      }
+    });
+
+    return Object.values(map).map(item => ({
+      ...item,
+      balance: item.bought - item.sold
+    }));
+  }
+
+  function renderStock() {
+    const keyword = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
+    const list = getStockSummary().filter(item =>
+      item.name.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword)
+    );
+
+    const tbody = document.getElementById('stockTableBody');
+    tbody.innerHTML = '';
+
+    list.forEach(item => {
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td>${escapeHtml(item.category)}</td>
+          <td><span class="badge-in">+${item.bought}</span></td>
+          <td><span class="badge-out">-${item.sold}</span></td>
+          <td><strong>${item.balance}</strong></td>
+          <td>${item.sellPrice ? Number(item.sellPrice).toLocaleString() : '-'}</td>
+        </tr>
+      `;
+    });
+
+    const names = [...new Set([...purchases.map(p => p.name), ...sales.map(s => s.name)])];
+    document.getElementById('itemSuggestions').innerHTML =
+      names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+  }
+
+  function renderTables() {
+    const pBody = document.getElementById('purchaseTableBody');
+    pBody.innerHTML = purchases.map(p => {
+      const sellVal = Number(p.sellPrice || p.price || 0);
+      return `
+        <tr>
+          <td>${escapeHtml(p.date)}</td>
+          <td>${escapeHtml(p.name)}</td>
+          <td>${escapeHtml(p.category || '-')}</td>
+          <td>${p.qty}</td>
+          <td>${Number(p.price).toLocaleString()}</td>
+          <td>${sellVal.toLocaleString()}</td>
+          <td>${Number(p.qty * p.price).toLocaleString()}</td>
+          <td><button class="del-btn" onclick="deletePurchase(${p.id})">ဖျက်</button></td>
+        </tr>
+      `;
+    }).join('');
+
+    const sBody = document.getElementById('saleTableBody');
+    sBody.innerHTML = sales.map(s => `
+      <tr>
+        <td>${escapeHtml(s.date)}</td>
+        <td>${escapeHtml(s.name)}${s.category ? ' (' + escapeHtml(s.category) + ')' : ''}</td>
+        <td>${s.qty}</td>
+        <td>${Number(s.price).toLocaleString()}</td>
+        <td>${Number(s.qty * s.price).toLocaleString()}</td>
+        <td><button class="del-btn" onclick="deleteSale(${s.id})">ဖျက်</button></td>
+      </tr>
+    `).join('');
+  }
+
+  // EXCEL EXPORT / IMPORT
+  function exportExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('Excel Library ချိတ်ဆက်နေဆဲ ဖြစ်ပါသည်။ Internet ဖွင့်ပြီး ထပ်စမ်းကြည့်ပါ။');
+      return;
+    }
+    const wb = XLSX.utils.book_new();
+
+    const pSheetData = purchases.map(p => ({
+      Date: p.date,
+      Type: 'Purchase',
+      Item_Name: p.name,
+      Category: p.category || '',
+      Qty: Number(p.qty),
+      Buy_Price: Number(p.price),
+      Sell_Price: Number(p.sellPrice || p.price),
+      Total_Buy: Number(p.qty) * Number(p.price)
+    }));
+
+    const sSheetData = sales.map(s => ({
+      Date: s.date,
+      Type: 'Sale',
+      Item_Name: s.name,
+      Category: s.category || '',
+      Qty: Number(s.qty),
+      Price: Number(s.price),
+      Total: Number(s.qty) * Number(s.price)
+    }));
+
+    const dSheetData = debts.map(d => ({
+      Date: d.date,
+      Type: 'Debt',
+      Customer: d.customer,
+      Note: d.note || '',
+      Total_Debt: Number(d.totalDebt),
+      Paid_Amount: Number(d.paidAmount),
+      Remaining_Debt: Math.max(0, Number(d.totalDebt) - Number(d.paidAmount)),
+      Last_Repay_Date: d.lastRepayDate || ''
+    }));
+
+    const stockSheetData = getStockSummary().map(st => ({
+      Item_Name: st.name,
+      Category: st.category,
+      Bought: st.bought,
+      Sold: st.sold,
+      Balance: st.balance,
+      Set_Sale_Price: st.sellPrice
+    }));
+
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pSheetData), 'Purchases');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sSheetData), 'Sales');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dSheetData), 'Debts');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockSheetData), 'Stock_Balance');
+
+    XLSX.writeFile(wb, `Stock_Report_${todayStr()}.xlsx`);
+  }
+
+  function importExcel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') {
+      alert('Excel Library ချိတ်ဆက်နေဆဲ ဖြစ်ပါသည်။');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+
+        let addedCount = 0;
+
+        wb.SheetNames.forEach(sheetName => {
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
+          rows.forEach((r, idx) => {
+            const typeVal = String(r.Type || r.type || sheetName || '').toLowerCase();
+
+            if (typeVal.includes('debt') || typeVal.includes('အကြွေး')) {
+              const customer = String(r.Customer || r.customer || r['အမည်'] || '').trim();
+              const totalDebt = Number(r.Total_Debt || r['မူလကြွေး'] || 0);
+              const paidAmount = Number(r.Paid_Amount || r['ဆပ်ပြီး'] || 0);
+              if (!customer || totalDebt <= 0) return;
+
+              debts.unshift({
+                id: Date.now() + idx + Math.random(),
+                date: String(r.Date || r['ရက်စွဲ'] || todayStr()).trim(),
+                customer,
+                note: String(r.Note || r['မှတ်ချက်'] || '-').trim(),
+                totalDebt,
+                paidAmount,
+                lastRepayDate: String(r.Last_Repay_Date || '').trim(),
+                history: []
+              });
+              addedCount++;
+              return;
+            }
+
+            const name = String(r.Item_Name || r.name || r['ပစ္စည်းအမည်'] || '').trim();
+            if (!name) return;
+
+            const date = String(r.Date || r.date || r['ရက်စွဲ'] || todayStr()).trim();
+            const category = String(r.Category || r.category || r['အမျိုးအစား'] || '').trim();
+            const qty = Number(r.Qty || r.qty || r['အရေအတွက်'] || 0);
+            const price = Number(r.Buy_Price || r.Price || r.price || r['ဈေးနှုန်း'] || 0);
+            const sellPrice = Number(r.Sell_Price || r['ရောင်းဈေး'] || price);
+
+            if (qty <= 0) return;
+
+            if (typeVal.includes('sale') || typeVal.includes('အရောင်း')) {
+              sales.unshift({ id: Date.now() + idx + Math.random(), date, name, category, qty, price });
+              addedCount++;
+            } else if (typeVal.includes('purch') || typeVal.includes('အဝယ်')) {
+              purchases.unshift({ id: Date.now() + idx + Math.random(), date, name, category, qty, price, sellPrice });
+              addedCount++;
+            }
+          });
+        });
+
+        saveData();
+        renderAll();
+        alert(`Excel ထဲမှ စာရင်း ${addedCount} ခု ထည့်သွင်းပြီးပါပြီ။`);
+      } catch (err) {
+        alert('Excel ဖိုင် ဖတ်မရပါ။ Format စစ်ဆေးပါ။');
+      }
+      event.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // CUSTOM ADS LOGIC
+  function saveAd(e) {
+    e.preventDefault();
+    const title = document.getElementById('adTitle').value.trim();
+    const content = document.getElementById('adContent').value.trim();
+    if (!title || !content) return;
+
+    ads.unshift({
+      id: Date.now(),
+      title,
+      content,
+      updatedAt: todayStr()
+    });
+    saveAdsData();
+    document.getElementById('adTitle').value = '';
+    document.getElementById('adContent').value = '';
+    renderAds();
+  }
+
+  function copyAd(id) {
+    const item = ads.find(a => a.id === id);
+    if (!item) return;
+    const fullText = `${item.title}\n\n${item.content}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).then(() => alert('ကြော်ငြာစာ Copy ကူးပြီးပါပြီ။'));
+    } else {
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      alert('ကြော်ငြာစာ Copy ကူးပြီးပါပြီ။');
+    }
+  }
+
+  function editAdToForm(id) {
+    const item = ads.find(a => a.id === id);
+    if (!item) return;
+    document.getElementById('adTitle').value = item.title;
+    document.getElementById('adContent').value = item.content;
+    ads = ads.filter(a => a.id !== id);
+    saveAdsData();
+    renderAds();
+    document.getElementById('adTitle').focus();
+  }
+
+  function deleteAd(id) {
+    if (!confirm('ဤကြော်ငြာစာကို ဖျက်မှာ သေချာပါသလား?')) return;
+    ads = ads.filter(a => a.id !== id);
+    saveAdsData();
+    renderAds();
+  }
+
+  function renderAds() {
+    const container = document.getElementById('adsList');
+    if (ads.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted); font-size:14px; margin:0;">သိမ်းဆည်းထားသော ကြော်ငြာစာ မရှိသေးပါ။</p>';
+      return;
+    }
+
+    container.innerHTML = ads.map(a => `
+      <div class="ad-item">
+        <div class="ad-title">${escapeHtml(a.title)} <span style="font-size:12px; color:var(--muted); font-weight:400;">(${a.updatedAt})</span></div>
+        <div class="ad-body">${escapeHtml(a.content)}</div>
+        <div class="ad-actions">
+          <button class="mini-btn btn-success" onclick="copyAd(${a.id})">📋 Copy ကူးမည်</button>
+          <button class="mini-btn btn-primary" onclick="editAdToForm(${a.id})">✏️ ပြင်မည်</button>
+          <button class="mini-btn del-btn" onclick="deleteAd(${a.id})">🗑 ဖျက်မည်</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderAll() {
+    renderTables();
+    renderStock();
+    renderCart();
+    renderDebts();
+    renderAds();
+  }
+
+  // INIT
+  getAuth();
+  if (sessionStorage.getItem(KEYS.SESSION) === 'logged_in') {
+    showApp();
+  }
+</script>
+</body>
+</html>
